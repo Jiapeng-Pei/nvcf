@@ -52,6 +52,10 @@ Options:
 
 Environment:
   E2E_PORT_BASE     First loopback port, default 27100. Uses 32 ports.
+  E2E_ALGORITHMS    Space-separated wait-and-widen methods for the
+                    last-cluster cases. Default:
+                    "wait-and-widen pulsar-wait-and-widen". Aliases such as
+                    groq-multiregion and pulsar-multiregion also work.
   E2E_WORK_DIR      Logs and configs, kept after the run. Default: a new
                     mktemp directory, removed on success.
 
@@ -589,7 +593,8 @@ for binary in llm-api-gateway stargate stargate-dev-auth pylon mock-dynamo; do
 done
 
 if [[ ${decisions_only} -eq 0 ]]; then
-    for algorithm in wait-and-widen pulsar-wait-and-widen; do
+    read -r -a algorithms <<<"${E2E_ALGORITHMS:-wait-and-widen pulsar-wait-and-widen}"
+    for algorithm in "${algorithms[@]}"; do
         for flag in true false; do
             run_case "${algorithm}" "${flag}"
         done
