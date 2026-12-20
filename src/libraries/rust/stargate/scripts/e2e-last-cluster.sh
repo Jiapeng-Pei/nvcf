@@ -594,6 +594,7 @@ done
 
 if [[ ${decisions_only} -eq 0 ]]; then
     read -r -a algorithms <<<"${E2E_ALGORITHMS:-wait-and-widen pulsar-wait-and-widen}"
+    (( ${#algorithms[@]} > 0 )) || fail "E2E_ALGORITHMS names no algorithms"
     for algorithm in "${algorithms[@]}"; do
         for flag in true false; do
             run_case "${algorithm}" "${flag}"
