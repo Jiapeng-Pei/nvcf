@@ -1004,7 +1004,10 @@ cannot serve again.
   anything is restored. A headless Service's names (`<svc>.<captured ns>`,
   `.svc`, `.svc.<domain>`) go into every restored pod's `/etc/hosts`, as
   the captured pod names are (v1's rule), at the restore's own pods its
-  counterpart selects. A Service with a cluster address gets no
+  counterpart selects: one line per address of each selected pod, so a Service of several
+  pods (a StatefulSet's ranks, a Grove gang) has its names at each, as
+  cluster DNS answers them with each
+  (`TestWithHostAliasesGivesAHeadlessServiceNameEveryEndpoint`). A Service with a cluster address gets no
   `/etc/hosts` line: pinned to the counterpart's address, the line would
   outlive that Service (deleted and created again, its address given to
   an unrelated Service) and send fresh lookups to whatever holds the
@@ -1040,9 +1043,19 @@ cannot serve again.
   (`TestKnownLimitNoNATOnServiceAddressesAfterACrossNamespaceRestore`,
   `TestNSRestoreElsewhereWritesNoHostsLineForAClusterIPServiceName`).
   The cluster domain is the one the captured
-  pod names carry; when none does, each restoring agent reads it from
-  its pod's resolver search list (`svc.<domain>`), and a pod without one
-  fails the restore rather than guess it. A captured Service the new
+  pod names carry, read by label position
+  (`<host>.<subdomain>.<namespace>.svc.<domain>`), so a Service or
+  namespace named `svc` does not move it
+  (`TestRestoreClusterDomainWithLabelsNamedSvc`,
+  `TestCrossNamespaceHeadlessServiceGetsEveryFormAtEveryRank`); when none does, each restoring agent reads it from
+  its pod's resolver search list: what follows the destination
+  namespace's own entry (`<namespace>.svc.<domain>`), which kubelet
+  writes first and nvcf-unbound's DNS policy for NVCF workload namespaces
+  writes alone, so a destination namespace named `svc` (its own entry
+  `svc.svc.<domain>`) does not move it either (`searchClusterDomain`;
+  `TestServiceNamesTakeTheClusterDomainInADestinationNamedSvc`,
+  `TestSearchClusterDomain`), and a pod without that entry fails the
+  restore rather than guess it. A captured Service the new
   namespace lacks, a headless one whose counterpart has a cluster address
   or selects none of the restore's pods, a cluster address with no
   counterpart of its family, or a captured address that moves while
