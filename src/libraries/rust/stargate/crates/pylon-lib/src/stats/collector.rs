@@ -2554,6 +2554,9 @@ mod tests {
         ] {
             for fallback in [false, true] {
                 for counters_first in [false, true] {
+                    if fallback && !counters_first {
+                        continue;
+                    }
                     let config = config!(
                         engine_stats_request_ttl: seconds(1),
                         engine_stats_model_ttl: seconds(60),
@@ -2607,6 +2610,25 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn fallback_unsuccessful_observations_do_not_create_engine_stats_identities() {
+        let mut aggregator = test_aggregator(StatsCollectorConfig::default());
+        for state in [
+            RequestObservationState::Failed,
+            RequestObservationState::Cancelled,
+        ] {
+            let event = aggregator
+                .runtime_state
+                .transition_request_observation(observation(
+                    RequestObservationEndpoint::ChatCompletions,
+                    "req-fallback-only",
+                    state,
+                ));
+            aggregator.apply_fallback_observation(&event);
+        }
+        assert_eq!(aggregator.request_counter_identity_count(), 0);
     }
 
     #[test]
